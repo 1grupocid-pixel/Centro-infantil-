@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HERYTA KIDS — Aplicação de Gestão de Centros Infantis (Heryta Solutions)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            heryta: {
+              navy: '#0F2942',
+              blue: '#1E40AF',
+              royal: '#2563EB',
+              sky: '#EFF6FF',
+              gold: '#D97706',
+              goldBright: '#F59E0B',
+              goldLight: '#FEF3C7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      #receiptModal { position: static !important; background: transparent !important; padding: 0 !important; }
+      #receiptBackdrop { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- ECRÃ DE LOGIN / ACESSO RÁPIDO MULTI-TENANT -->
+  <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-heryta-navy via-heryta-blue to-heryta-navy flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden border-t-4 border-heryta-goldBright grid grid-cols-1 lg:grid-cols-12">
+      <div class="lg:col-span-5 bg-heryta-navy text-white p-8 flex flex-col justify-between">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-heryta-goldBright text-xs font-bold uppercase tracking-wider">
+            Heryta Solutions • Moçambique
+          </span>
+          <h1 class="mt-4 text-3xl font-black tracking-tight">
+            HERYTA <span class="text-heryta-goldBright">KIDS</span>
+          </h1>
+          <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+            Plataforma SaaS multi-tenant para gestão de centros infantis, creches e infantários em <strong>Meticais (MZN / MT)</strong>.
+          </p>
+        </div>
+
+        <div class="mt-8 space-y-2 text-xs text-slate-300 border-t border-white/15 pt-4">
+          <p><strong class="text-white">Isolamento Multi-Tenant:</strong> Dados separados por centro infantil.</p>
+          <p><strong class="text-white">Finanças em MZN:</strong> Faturas, pagamentos parciais, recibos e CSV/Excel.</p>
+          <p><strong class="text-white">Persistência Local:</strong> Alterações guardadas no navegador (<code>localStorage</code>).</p>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 p-8 space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-heryta-navy">Iniciar Sessão no Sistema</h2>
+          <p class="text-xs text-slate-500 mt-1">Escolha um centro, um perfil de utilizador ou entre com as suas credenciais.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Centro Infantil (Tenant)</label>
+              <select id="loginTenant" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                <option value="t-sol">Centro Infantil Sol Nascente (Maputo)</option>
+                <option value="t-estrela">Creche Estrela do Índico (Matola)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Perfil de Acesso (RBAC)</label>
+              <select id="loginRole" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                <option value="DIRECTOR">Direção / Administração</option>
+                <option value="SECRETARY">Secretaria</option>
+                <option value="EDUCATOR">Educadora de Infância</option>
+                <option value="FINANCE">Finanças (MZN)</option>
+                <option value="GUARDIAN">Encarregado de Educação</option>
+                <option value="SUPERADMIN">Superadmin Heryta Solutions</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-heryta-navy hover:bg-heryta-blue text-white font-bold shadow transition">
+            Entrar no HERYTA KIDS
+          </button>
+        </form>
+
+        <div class="border-t border-slate-200 pt-4">
+          <p class="text-xs font-bold text-slate-500 uppercase mb-2.5">Acesso Rápido de Demonstração</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <button onclick="quickLogin('t-sol', 'DIRECTOR')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-heryta-sky text-left">
+              <div class="font-bold text-heryta-navy">Direção</div>
+              <div class="text-slate-500">Sol Nascente</div>
+            </button>
+            <button onclick="quickLogin('t-sol', 'EDUCATOR')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-heryta-sky text-left">
+              <div class="font-bold text-heryta-navy">Educadora</div>
+              <div class="text-slate-500">Diário &amp; Salas</div>
+            </button>
+            <button onclick="quickLogin('t-sol', 'FINANCE')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-heryta-sky text-left">
+              <div class="font-bold text-heryta-navy">Finanças</div>
+              <div class="text-slate-500">Mensalidades MZN</div>
+            </button>
+            <button onclick="quickLogin('t-sol', 'GUARDIAN')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-heryta-sky text-left">
+              <div class="font-bold text-heryta-navy">Encarregado</div>
+              <div class="text-slate-500">Portal da Família</div>
+            </button>
+            <button onclick="quickLogin('t-estrela', 'DIRECTOR')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-amber-50 text-left">
+              <div class="font-bold text-heryta-gold">Direção (2.º Centro)</div>
+              <div class="text-slate-500">Estrela do Índico</div>
+            </button>
+            <button onclick="quickLogin('t-sol', 'SUPERADMIN')" class="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-left">
+              <div class="font-bold text-slate-800">Superadmin</div>
+              <div class="text-slate-500">Heryta SaaS</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Barra Superior -->
+    <header class="no-print bg-heryta-navy text-white border-b-4 border-heryta-goldBright sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="text-xl font-black tracking-tight">HERYTA <span class="text-heryta-goldBright">KIDS</span></span>
+          <span id="tenantBadge" class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-semibold text-slate-200"></span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="roleBadge" class="px-3 py-1 rounded-full bg-heryta-goldLight text-amber-950 text-xs font-bold"></span>
+          <button onclick="resetDemoData()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">
+            Repor Dados
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Navegação Lateral -->
+      <aside class="no-print lg:col-span-3 space-y-1.5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-1">
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Painel Geral</span>
+            <span class="text-[11px] opacity-70">KPIs</span>
+          </button>
+          <button data-tab="children" onclick="switchTab('children')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Crianças &amp; Salas</span>
+            <span id="countChildrenNav" class="text-xs px-2 py-0.5 rounded-full bg-slate-100">0</span>
+          </button>
+          <button data-tab="daily" onclick="switchTab('daily')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Diário &amp; Cuidados</span>
+            <span class="text-[11px] opacity-70">Hoje</span>
+          </button>
+          <button data-tab="finance" onclick="switchTab('finance')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Financeiro (MZN)</span>
+            <span class="text-[11px] font-bold text-heryta-gold">MT</span>
+          </button>
+          <button data-tab="guardian" onclick="switchTab('guardian')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Portal Encarregado</span>
+            <span class="text-[11px] opacity-70">Família</span>
+          </button>
+          <button data-tab="saas" onclick="switchTab('saas')" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between">
+            <span>Gestão SaaS (Heryta)</span>
+            <span class="text-[11px] opacity-70">Tenants</span>
+          </button>
+        </div>
+
+        <div class="bg-heryta-goldLight border border-amber-200 rounded-2xl p-4 text-xs text-amber-950 space-y-1">
+          <p class="font-bold">Heryta Solutions • Moçambique</p>
+          <p>Todos os valores financeiros são calculados e apresentados em <strong>Meticais (MZN / MT)</strong>.</p>
+        </div>
+      </aside>
+
+      <!-- Área Principal -->
+      <section class="lg:col-span-9 space-y-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <div id="tab-dashboard" class="tab-panel space-y-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-heryta-navy">Visão Geral do Centro</h2>
+            <p class="text-sm text-slate-500">Indicadores operacionais e financeiros em tempo real (MZN).</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-bold uppercase text-slate-400">Crianças Matriculadas</p>
+              <p id="kpiChildren" class="text-3xl font-black text-heryta-navy mt-1">0</p>
+              <p id="kpiClassrooms" class="text-xs text-slate-500 mt-1">0 salas activas</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-bold uppercase text-slate-400">Presenças Hoje</p>
+              <p id="kpiAttendance" class="text-3xl font-black text-emerald-700 mt-1">0</p>
+              <p class="text-xs text-slate-500 mt-1">Registos do dia actual</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-bold uppercase text-slate-400">Receita Cobrada (MZN)</p>
+              <p id="kpiCollected" class="text-2xl font-black text-heryta-blue mt-1">0,00 MT</p>
+              <p class="text-xs text-slate-500 mt-1">Pagamentos registados</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-bold uppercase text-slate-400">Em Dívida (MZN)</p>
+              <p id="kpiPending" class="text-2xl font-black text-heryta-gold mt-1">0,00 MT</p>
+              <p class="text-xs text-slate-500 mt-1">Faturas por liquidar</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-heryta-navy mb-3">Alertas Médicos &amp; Restrições da Turma</h3>
+            <div id="dashboardAlerts" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CRIANÇAS & SALAS -->
+        <div id="tab-children" class="tab-panel hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-heryta-navy">Crianças &amp; Salas</h2>
+              <p class="text-sm text-slate-500">Matrículas, salas, encarregados e alertas de saúde.</p>
+            </div>
+            <input id="searchChild" oninput="renderChildren()" type="text" placeholder="Pesquisar criança ou encarregado..." class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm w-full sm:w-64" />
+          </div>
+
+          <form id="addChildForm" onsubmit="handleAddChild(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm items-end">
+            <div>
+              <label class="block font-semibold mb-1">Nome da Criança *</label>
+              <input id="childName" required placeholder="Ex: Leonor Nhantumbo" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Sala / Turma *</label>
+              <select id="childClassroom" class="w-full px-3 py-2 border rounded-xl bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Encarregado *</label>
+              <input id="childGuardian" required placeholder="Ex: Carla Nhantumbo" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Alergia / Observação</label>
+              <input id="childAllergy" placeholder="Ex: Amendoim / Nenhuma" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-heryta-navy hover:bg-heryta-blue text-white font-bold">
+              Matricular
+            </button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-600">
+                <tr>
+                  <th class="py-3 px-4">Criança</th>
+                  <th class="py-3 px-4">Sala</th>
+                  <th class="py-3 px-4">Encarregado</th>
+                  <th class="py-3 px-4">Alerta / Saúde</th>
+                  <th class="py-3 px-4 text-right">Acção</th>
+                </tr>
+              </thead>
+              <tbody id="childrenTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: DIÁRIO & CUIDADOS -->
+        <div id="tab-daily" class="tab-panel hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-heryta-navy">Diário de Cuidados &amp; Presenças</h2>
+            <p class="text-sm text-slate-500">Registo diário de presenças, refeições, sestas e notas da educadora.</p>
+          </div>
+
+          <form id="dailyLogForm" onsubmit="handleAddDailyLog(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm items-end">
+            <div>
+              <label class="block font-semibold mb-1">Criança *</label>
+              <select id="dailyChildId" class="w-full px-3 py-2 border rounded-xl bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Presença</label>
+              <select id="dailyStatus" class="w-full px-3 py-2 border rounded-xl bg-white">
+                <option value="Presente">Presente</option>
+                <option value="Atraso">Atraso</option>
+                <option value="Falta">Falta</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Refeição / Sesta</label>
+              <input id="dailyMeal" required placeholder="Ex: Almoço completo + sesta 1h30" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Observação</label>
+              <input id="dailyNote" placeholder="Ex: Participou na roda de histórias" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-heryta-navy hover:bg-heryta-blue text-white font-bold">
+              Guardar Registo
+            </button>
+          </form>
+
+          <div id="dailyLogsList" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 4: FINANCEIRO (MZN / MT) -->
+        <div id="tab-finance" class="tab-panel hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-heryta-navy">Gestão Financeira (MZN / MT)</h2>
+              <p class="text-sm text-slate-500">Mensalidades, pagamentos parciais, recibos e exportação em CSV/Excel.</p>
+            </div>
+            <button onclick="exportFinanceCsv()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+              Exportar Mapa CSV / Excel
+            </button>
+          </div>
+
+          <form id="invoiceForm" onsubmit="handleCreateInvoice(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 text-sm items-end">
+            <div>
+              <label class="block font-semibold mb-1">Criança *</label>
+              <select id="invoiceChildId" class="w-full px-3 py-2 border rounded-xl bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Descrição / Mês *</label>
+              <input id="invoiceDesc" required placeholder="Ex: Mensalidade Dezembro 2026" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Valor (MZN) *</label>
+              <input id="invoiceAmount" type="number" step="0.01" min="1" required placeholder="5500.00" class="w-full px-3 py-2 border rounded-xl" />
+            </div>
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-heryta-navy hover:bg-heryta-blue text-white font-bold">
+              Emitir Fatura
+            </button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b text-xs uppercase text-slate-600">
+                <tr>
+                  <th class="py-3 px-4">Fatura / Descrição</th>
+                  <th class="py-3 px-4">Criança</th>
+                  <th class="py-3 px-4">Total (MZN)</th>
+                  <th class="py-3 px-4">Pago (MZN)</th>
+                  <th class="py-3 px-4">Estado</th>
+                  <th class="py-3 px-4 text-right">Acções</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 5: PORTAL DO ENCARREGADO -->
+        <div id="tab-guardian" class="tab-panel hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-heryta-navy">Portal do Encarregado de Educação</h2>
+            <p class="text-sm text-slate-500">Consulta de presenças, rotinas diárias, situação financeira em MZN e envio de mensagens.</p>
+          </div>
+
+          <div id="guardianOverview" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+          <form id="guardianMsgForm" onsubmit="handleGuardianMessage(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-sm">
+            <h3 class="font-bold text-heryta-navy">Enviar Mensagem à Secretaria / Educadora</h3>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input id="guardianMsgInput" required placeholder="Ex: Hoje o levantamento será feito pela tia Marta às 16h30." class="flex-1 px-3.5 py-2 border rounded-xl" />
+              <button type="submit" class="px-5 py-2 rounded-xl bg-heryta-goldBright hover:bg-heryta-gold text-heryta-navy font-bold">
+                Enviar Mensagem
+              </button>
+            </div>
+            <div id="guardianMessagesList" class="pt-2 space-y-2 text-xs"></div>
+          </form>
+        </div>
+
+        <!-- TAB 6: GESTÃO SAAS (HERYTA SOLUTIONS) -->
+        <div id="tab-saas" class="tab-panel hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-heryta-navy">Gestão SaaS — Heryta Solutions</h2>
+            <p class="text-sm text-slate-500">Centros infantis (tenants), planos mensais em MZN e estados de subscrição.</p>
+          </div>
+
+          <div id="tenantsCards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL DE RECIBO MZN -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="receiptBackdrop" onclick="closeReceiptModal()" class="fixed inset-0 bg-slate-900/60"></div>
+    <div class="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 border-t-4 border-heryta-goldBright space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div>
+          <p class="text-xs font-bold uppercase text-heryta-gold">Recibo Oficial • HERYTA KIDS</p>
+          <h3 id="recTitle" class="text-lg font-extrabold text-heryta-navy"></h3>
+        </div>
+        <button onclick="closeReceiptModal()" class="no-print text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">
+          Fechar
+        </button>
+      </div>
+      <div id="recBody" class="text-sm space-y-2 text-slate-700"></div>
+      <div class="no-print pt-3 border-t flex justify-end gap-2">
+        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-heryta-navy text-white text-xs font-bold">
+          Imprimir / Guardar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'heryta_kids_demo_v1';
+
+    const SEED_DATA = {
+      session: null,
+      tenants: [
+        {
+          id: 't-sol',
+          name: 'Centro Infantil Sol Nascente',
+          city: 'Polana Caniço, Maputo',
+          plan: 'Profissional (Até 100 crianças)',
+          monthlyFeeMzn: 8500,
+          status: 'ACTIVO'
+        },
+        {
+          id: 't-estrela',
+          name: 'Creche Estrela do Índico',
+          city: 'Matola, Maputo Província',
+          plan: 'Essencial (Até 40 crianças)',
+          monthlyFeeMzn: 4500,
+          status: 'ACTIVO'
+        }
+      ],
+      classrooms: [
+        { id: 'c-1', tenantId: 't-sol', name: 'Sala Girassol (1–2 anos)', educator: 'Educadora Célia Mondlane' },
+        { id: 'c-2', tenantId: 't-sol', name: 'Sala Arco-Íris (3–5 anos)', educator: 'Educadora Lurdes Tembe' },
+        { id: 'c-3', tenantId: 't-estrela', name: 'Sala Colmeia (2–4 anos)', educator: 'Educadora Ivone Sitoe' }
+      ],
+      children: [
+        { id: 'ch-1', tenantId: 't-sol', classroomId: 'c-1', fullName: 'Matteo Cumbane', guardian: 'Elsa Cumbane (+258 84 210 3300)', allergy: 'Intolerância moderada a lactose' },
+        { id: 'ch-2', tenantId: 't-sol', classroomId: 'c-2', fullName: 'Yara Macuácua', guardian: 'Hélder Macuácua (+258 87 401 8890)', allergy: 'Sem alergias registadas' },
+        { id: 'ch-3', tenantId: 't-estrela', classroomId: 'c-3', fullName: 'Délcio Chissano', guardian: 'Sónia Chissano (+258 82 550 1122)', allergy: 'Evitar frutos secos' }
+      ],
+      dailyLogs: [
+        { id: 'dl-1', tenantId: 't-sol', childId: 'ch-1', status: 'Presente', meal: 'Papa de aveia + almoço sem lactose', note: 'Dormiu 1h30 e brincou bem', date: 'Hoje' },
+        { id: 'dl-2', tenantId: 't-sol', childId: 'ch-2', status: 'Presente', meal: 'Refeição completa + fruta', note: 'Actividade de pintura e música', date: 'Hoje' }
+      ],
+      invoices: [
+        { id: 'inv-101', tenantId: 't-sol', childId: 'ch-1', description: 'Mensalidade Dezembro 2026', totalMzn: 6500, paidMzn: 6500, method: 'Transferência Bancária', ref: 'REC-2026-0101' },
+        { id: 'inv-102', tenantId: 't-sol', childId: 'ch-2', description: 'Mensalidade Dezembro 2026', totalMzn: 6500, paidMzn: 3500, method: 'Numerário', ref: 'REC-2026-0102' },
+        { id: 'inv-201', tenantId: 't-estrela', childId: 'ch-3', description: 'Mensalidade Dezembro 2026', totalMzn: 5000, paidMzn: 5000, method: 'Depósito', ref: 'REC-2026-0201' }
+      ],
+      messages: [
+        { id: 'm-1', tenantId: 't-sol', sender: 'Elsa Cumbane (Encarregada)', text: 'Bom dia! Confirmo que o Matteo descansou bem esta noite.', time: '08:15' }
+      ]
+    };
+
+    let db = loadDb();
+
+    function loadDb() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(SEED_DATA));
+    }
+
+    function saveDb() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function resetDemoData() {
+      const session = db.session;
+      db = JSON.parse(JSON.stringify(SEED_DATA));
+      db.session = session;
+      saveDb();
+      renderAll();
+    }
+
+    function formatMzn(value) {
+      const num = Number(value || 0);
+      return num.toLocaleString('pt-MZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MT';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tenantId = document.getElementById('loginTenant').value;
+      const role = document.getElementById('loginRole').value;
+      quickLogin(tenantId, role);
+    });
+
+    function quickLogin(tenantId, role) {
+      db.session = { tenantId, role };
+      saveDb();
+      showApp();
+    }
+
+    function logout() {
+      db.session = null;
+      saveDb();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function showApp() {
+      if (!db.session) return;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      switchTab(db.session.role === 'GUARDIAN' ? 'guardian' : 'dashboard');
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-bold flex items-center justify-between bg-heryta-navy text-white shadow'
+          : 'nav-btn w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between text-slate-700 hover:bg-heryta-sky';
+      });
+    }
+
+    function currentTenantId() {
+      return db.session?.tenantId || 't-sol';
+    }
+
+    function renderAll() {
+      const tenant = db.tenants.find((t) => t.id === currentTenantId()) || db.tenants[0];
+      document.getElementById('tenantBadge').textContent = tenant.name;
+      document.getElementById('roleBadge').textContent = 'Perfil: ' + (db.session?.role || 'DIRECTOR');
+
+      const children = db.children.filter((c) => c.tenantId === tenant.id);
+      const classrooms = db.classrooms.filter((c) => c.tenantId === tenant.id);
+      const logs = db.dailyLogs.filter((l) => l.tenantId === tenant.id);
+      const invoices = db.invoices.filter((i) => i.tenantId === tenant.id);
+
+      const collected = invoices.reduce((sum, i) => sum + Number(i.paidMzn || 0), 0);
+      const pending = invoices.reduce((sum, i) => sum + Math.max(0, Number(i.totalMzn || 0) - Number(i.paidMzn || 0)), 0);
+
+      document.getElementById('kpiChildren').textContent = children.length;
+      document.getElementById('countChildrenNav').textContent = children.length;
+      document.getElementById('kpiClassrooms').textContent = classrooms.length + ' salas activas';
+      document.getElementById('kpiAttendance').textContent = logs.length;
+      document.getElementById('kpiCollected').textContent = formatMzn(collected);
+      document.getElementById('kpiPending').textContent = formatMzn(pending);
+
+      // Alertas
+      const alertsEl = document.getElementById('dashboardAlerts');
+      alertsEl.innerHTML = children
+        .map(
+          (c) => `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <span class="font-bold text-heryta-navy">${c.fullName}</span>
+            <span class="text-xs text-amber-950">${c.allergy}</span>
+          </div>`
+        )
+        .join('');
+
+      // Selects de salas e crianças
+      const clsSelect = document.getElementById('childClassroom');
+      clsSelect.innerHTML = classrooms.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+
+      const childOptions = children.map((c) => `<option value="${c.id}">${c.fullName}</option>`).join('');
+      document.getElementById('dailyChildId').innerHTML = childOptions;
+      document.getElementById('invoiceChildId').innerHTML = childOptions;
+
+      renderChildren();
+      renderDailyLogs();
+      renderInvoices();
+      renderGuardianPortal();
+      renderSaasTenants();
+    }
+
+    function renderChildren() {
+      const q = (document.getElementById('searchChild')?.value || '').toLowerCase().trim();
+      const rows = db.children.filter(
+        (c) =>
+          c.tenantId === currentTenantId() &&
+          (!q || c.fullName.toLowerCase().includes(q) || c.guardian.toLowerCase().includes(q))
+      );
+
+      document.getElementById('childrenTableBody').innerHTML = rows
+        .map((c) => {
+          const room = db.classrooms.find((r) => r.id === c.classroomId)?.name || '—';
+          return `
+            <tr>
+              <td class="py-3 px-4 font-bold text-heryta-navy">${c.fullName}</td>
+              <td class="py-3 px-4 text-xs">${room}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${c.guardian}</td>
+              <td class="py-3 px-4 text-xs">${c.allergy}</td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="removeChild('${c.id}')" class="text-xs px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold">
+                  Remover
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function handleAddChild(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('childName').value.trim();
+      const classroomId = document.getElementById('childClassroom').value;
+      const guardian = document.getElementById('childGuardian').value.trim();
+      const allergy = document.getElementById('childAllergy').value.trim() || 'Sem alergias registadas';
+      if (!fullName || !guardian) return;
+
+      db.children.push({
+        id: 'ch-' + Date.now(),
+        tenantId: currentTenantId(),
+        classroomId,
+        fullName,
+        guardian,
+        allergy
+      });
+      saveDb();
+      e.target.reset();
+      renderAll();
+    }
+
+    function removeChild(id) {
+      db.children = db.children.filter((c) => c.id !== id);
+      saveDb();
+      renderAll();
+    }
+
+    function handleAddDailyLog(e) {
+      e.preventDefault();
+      const childId = document.getElementById('dailyChildId').value;
+      const status = document.getElementById('dailyStatus').value;
+      const meal = document.getElementById('dailyMeal').value.trim();
+      const note = document.getElementById('dailyNote').value.trim() || 'Sem observações adicionais.';
+
+      db.dailyLogs.unshift({
+        id: 'dl-' + Date.now(),
+        tenantId: currentTenantId(),
+        childId,
+        status,
+        meal,
+        note,
+        date: 'Hoje'
+      });
+      saveDb();
+      e.target.reset();
+      renderAll();
+    }
+
+    function renderDailyLogs() {
+      const logs = db.dailyLogs.filter((l) => l.tenantId === currentTenantId());
+      document.getElementById('dailyLogsList').innerHTML = logs
+        .map((l) => {
+          const childName = db.children.find((c) => c.id === l.childId)?.fullName || 'Criança';
+          return `
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-heryta-navy">${childName}</span>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${l.status}</span>
+                  <span class="text-xs text-slate-400">${l.date}</span>
+                </div>
+                <p class="text-xs text-slate-700 mt-1"><strong>Refeição / Sesta:</strong> ${l.meal}</p>
+                <p class="text-xs text-slate-500">${l.note}</p>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    function handleCreateInvoice(e) {
+      e.preventDefault();
+      const childId = document.getElementById('invoiceChildId').value;
+      const description = document.getElementById('invoiceDesc').value.trim();
+      const totalMzn = Number(document.getElementById('invoiceAmount').value);
+      if (!description || totalMzn <= 0) return;
+
+      db.invoices.unshift({
+        id: 'inv-' + Date.now(),
+        tenantId: currentTenantId(),
+        childId,
+        description,
+        totalMzn,
+        paidMzn: 0,
+        method: 'Aguarda Pagamento',
+        ref: 'REC-' + Math.floor(1000 + Math.random() * 9000)
+      });
+      saveDb();
+      e.target.reset();
+      renderAll();
+    }
+
+    function registerPartialPayment(invoiceId) {
+      const inv = db.invoices.find((i) => i.id === invoiceId);
+      if (!inv) return;
+      const balance = Math.max(0, Number(inv.totalMzn) - Number(inv.paidMzn));
+      if (balance <= 0) return;
+
+      const input = prompt(`Saldo em dívida: ${formatMzn(balance)}. Indique o valor a pagar em MZN:`, String(balance));
+      if (!input) return;
+      const amount = Number(input);
+      if (isNaN(amount) || amount <= 0 || amount > balance) {
+        alert('Valor inválido ou superior ao saldo em dívida.');
+        return;
+      }
+
+      inv.paidMzn = Number(inv.paidMzn) + amount;
+      inv.method = 'Pagamento Registado (MZN)';
+      saveDb();
+      renderAll();
+    }
+
+    function openReceipt(invoiceId) {
+      const inv = db.invoices.find((i) => i.id === invoiceId);
+      const tenant = db.tenants.find((t) => t.id === inv.tenantId);
+      const child = db.children.find((c) => c.id === inv.childId);
+      const balance = Math.max(0, Number(inv.totalMzn) - Number(inv.paidMzn));
+
+      document.getElementById('recTitle').textContent = `Recibo ${inv.ref}`;
+      document.getElementById('recBody').innerHTML = `
+        <p><strong>Centro Infantil:</strong> ${tenant?.name || ''}</p>
+        <p><strong>Criança:</strong> ${child?.fullName || ''}</p>
+        <p><strong>Referente a:</strong> ${inv.description}</p>
+        <p><strong>Valor Total:</strong> ${formatMzn(inv.totalMzn)}</p>
+        <p><strong>Valor Pago:</strong> <span class="font-bold text-emerald-700">${formatMzn(inv.paidMzn)}</span></p>
+        <p><strong>Saldo Pendente:</strong> ${formatMzn(balance)}</p>
+        <p class="text-xs text-slate-500 pt-2">Moeda: Metical Moçambicano (MZN / MT) • Heryta Solutions</p>
+      `;
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receiptModal').classList.add('hidden');
+    }
+
+    function renderInvoices() {
+      const invoices = db.invoices.filter((i) => i.tenantId === currentTenantId());
+      document.getElementById('invoicesTableBody').innerHTML = invoices
+        .map((inv) => {
+          const childName = db.children.find((c) => c.id === inv.childId)?.fullName || 'Criança';
+          const balance = Math.max(0, Number(inv.totalMzn) - Number(inv.paidMzn));
+          const statusBadge =
+            balance === 0
+              ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Liquidada</span>'
+              : Number(inv.paidMzn) > 0
+              ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">Parcial</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Pendente</span>';
+
+          return `
+            <tr>
+              <td class="py-3 px-4">
+                <div class="font-bold text-heryta-navy">${inv.description}</div>
+                <div class="text-xs text-slate-400 font-mono">${inv.ref}</div>
+              </td>
+              <td class="py-3 px-4 text-xs">${childName}</td>
+              <td class="py-3 px-4 font-semibold">${formatMzn(inv.totalMzn)}</td>
+              <td class="py-3 px-4 text-emerald-700 font-semibold">${formatMzn(inv.paidMzn)}</td>
+              <td class="py-3 px-4">${statusBadge}</td>
+              <td class="py-3 px-4 text-right space-x-1">
+                ${
+                  balance > 0
+                    ? `<button onclick="registerPartialPayment('${inv.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-heryta-sky text-heryta-navy font-bold">Registar Pagamento</button>`
+                    : ''
+                }
+                <button onclick="openReceipt('${inv.id}')" class="text-xs px-2.5 py-1 rounded-lg border font-semibold hover:bg-slate-50">Recibo</button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function exportFinanceCsv() {
+      const invoices = db.invoices.filter((i) => i.tenantId === currentTenantId());
+      const header = ['Referencia', 'Descricao', 'Total_MZN', 'Pago_MZN', 'Saldo_MZN'];
+      const lines = invoices.map((i) => {
+        const bal = Math.max(0, Number(i.totalMzn) - Number(i.paidMzn));
+        return [i.ref, `"${i.description}"`, i.totalMzn, i.paidMzn, bal].join(';');
+      });
+      const csv = [header.join(';'), ...lines].join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `heryta-kids-financeiro-${currentTenantId()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderGuardianPortal() {
+      const children = db.children.filter((c) => c.tenantId === currentTenantId());
+      document.getElementById('guardianOverview').innerHTML = children
+        .map((c) => {
+          const room = db.classrooms.find((r) => r.id === c.classroomId)?.name || 'Sala';
+          const lastLog = db.dailyLogs.find((l) => l.childId === c.id);
+          return `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-sm">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-heryta-navy text-base">${c.fullName}</h3>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-heryta-sky text-heryta-navy font-semibold">${room}</span>
+              </div>
+              <p class="text-xs text-slate-600"><strong>Alerta / Saúde:</strong> ${c.allergy}</p>
+              <p class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+                <strong>Último registo diário:</strong> ${
+                  lastLog ? `${lastLog.status} — ${lastLog.meal} (${lastLog.note})` : 'Sem registos hoje.'
+                }
+              </p>
+            </div>`;
+        })
+        .join('');
+
+      const msgs = db.messages.filter((m) => m.tenantId === currentTenantId());
+      document.getElementById('guardianMessagesList').innerHTML = msgs
+        .map(
+          (m) => `
+          <div class="p-3 rounded-xl bg-slate-50 border flex items-center justify-between gap-2">
+            <span><strong>${m.sender}:</strong> ${m.text}</span>
+            <span class="text-slate-400 shrink-0">${m.time}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    function handleGuardianMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('guardianMsgInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const now = new Date().toLocaleTimeString('pt-MZ', { hour: '2-digit', minute: '2-digit' });
+      db.messages.unshift({
+        id: 'm-' + Date.now(),
+        tenantId: currentTenantId(),
+        sender: 'Encarregado(a)',
+        text,
+        time: now
+      });
+      saveDb();
+      input.value = '';
+      renderGuardianPortal();
+    }
+
+    function renderSaasTenants() {
+      document.getElementById('tenantsCards').innerHTML = db.tenants
+        .map((t) => {
+          const count = db.children.filter((c) => c.tenantId === t.id).length;
+          return `
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-sm">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-heryta-navy">${t.name}</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${t.status}</span>
+              </div>
+              <p class="text-xs text-slate-500">${t.city} • ${t.plan}</p>
+              <p class="text-xs font-bold text-heryta-gold">Subscrição: ${formatMzn(t.monthlyFeeMzn)} / mês • ${count} crianças</p>
+            </div>`;
+        })
+        .join('');
+    }
+
+    if (db.session) {
+      showApp();
+    }
+  </script>
+</body>
+</html>
